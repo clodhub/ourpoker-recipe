@@ -1,0 +1,900 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "com.clodhub/game-rules",
+    "version": "1.0.0",
+    "description": "Pure engine-facing round transitions and public/private projections for an explicit game model. The provider defines construction bindings, participant counts and game-owned state; this contract does not restore state across different game models. No card helpers, wager accounting, hosting or competition policy."
+  },
+  "methods": [
+    {
+      "name": "GAME_MODEL",
+      "description": "The model identifier and game-owned state format revision. Continuing a saved round requires the same model and state revision.",
+      "paramStructure": "by-position",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Model"
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ],
+      "x-clodhub-property": true
+    },
+    {
+      "name": "createGameRules",
+      "description": "Create a pure round state machine; dependencies are local provider bindings, not a universal list of poker services.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "dependencies",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "description": "Provider construction bindings; a non-wagering provider may ignore them."
+          }
+        },
+        {
+          "name": "settings",
+          "required": false,
+          "schema": {
+            "type": "object",
+            "description": "Optional game-specific construction settings, documented by the provider."
+          }
+        },
+        {
+          "name": "pacing",
+          "required": false,
+          "schema": {
+            "type": "object",
+            "description": "Optional game-specific presentation delays, documented by the provider."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object"
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.optionNames",
+      "description": "View-option names supported by this game.",
+      "paramStructure": "by-position",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ],
+      "x-clodhub-property": true
+    },
+    {
+      "name": "GameRules.newRound",
+      "description": "Create an isolated round and carry value; accounting may be null for games without wagering.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "input",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "no": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "level": {
+                "type": "integer"
+              },
+              "players": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "seat": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "seat"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "carry": {
+                "description": "Portable game-owned value; the engine does not inspect its representation."
+              }
+            },
+            "required": [
+              "no",
+              "level",
+              "players",
+              "carry"
+            ]
+          }
+        },
+        {
+          "name": "ledger",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "rng",
+          "required": true,
+          "schema": {
+            "description": "Local random-number function returning a value from zero inclusive to one exclusive."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "round": {
+              "description": "Portable game-owned value; the engine does not inspect its representation."
+            },
+            "ledger": {
+              "description": "Portable game-owned value; the engine does not inspect its representation."
+            },
+            "carry": {
+              "description": "Portable game-owned value; the engine does not inspect its representation."
+            }
+          },
+          "required": [
+            "round",
+            "ledger",
+            "carry"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.phase",
+      "description": "Current acting, automatic or finished phase, actor, settling time and automatic delay.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "pacing",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "settleMs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "settleMs"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Phase"
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.parseMove",
+      "description": "Validate game-owned command syntax; successful parsing reports whether the actor's turn is required.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "input",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ParsedMove"
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.act",
+      "description": "Apply an authorised actor's valid command without mutating inputs; invalid commands return ok:false and a refusal code.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "ledger",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "playerId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "move",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "context",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "auto": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "auto"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Moved"
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.defaultMove",
+      "description": "A legal fallback for the current actor, used after a timeout.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "playerId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "description": "Portable game-owned value; the engine does not inspect its representation."
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.step",
+      "description": "Advance an automatic phase, returning round and accounting values.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "ledger",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "round": {
+              "description": "Portable game-owned value; the engine does not inspect its representation."
+            },
+            "ledger": {
+              "description": "Portable game-owned value; the engine does not inspect its representation."
+            }
+          },
+          "required": [
+            "round",
+            "ledger"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.outcome",
+      "description": "Null while unfinished; otherwise holding time, cancellation status and game-owned result/history values.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.voidRound",
+      "description": "Cancel an unfinished round without changing inputs; a finished round and its recorded outcome remain unchanged.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "ledger",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "round": {
+              "description": "Portable game-owned value; the engine does not inspect its representation."
+            },
+            "ledger": {
+              "description": "Portable game-owned value; the engine does not inspect its representation."
+            },
+            "outcome": {
+              "$ref": "#/components/schemas/Outcome"
+            }
+          },
+          "required": [
+            "round",
+            "ledger",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.observation",
+      "description": "Game-owned observation for an acting strategy.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "playerId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "description": "Portable game-owned value; the engine does not inspect its representation."
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.records",
+      "description": "Hidden records for separate visibility filtering, not part of the public projection.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HiddenRecord"
+          }
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.publicView",
+      "description": "Public game facts for the viewer, excluding concealed records.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "viewerId",
+          "required": true,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "options",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "description": "Portable game-owned value; the engine does not inspect its representation."
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.legal",
+      "description": "Game-owned legal-command presentation for a viewer and pause state.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "viewerId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "context",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "paused": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "paused"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "description": "Portable game-owned value; the engine does not inspect its representation."
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    },
+    {
+      "name": "GameRules.prompt",
+      "description": "Optional translated prompt key, arguments and fallback text.",
+      "paramStructure": "by-position",
+      "params": [
+        {
+          "name": "round",
+          "required": true,
+          "schema": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          }
+        },
+        {
+          "name": "viewerId",
+          "required": true,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Prompt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "tags": [
+        {
+          "name": "typescript"
+        }
+      ]
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Model": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,99}$"
+          },
+          "stateVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "stateVersion"
+        ],
+        "additionalProperties": false
+      },
+      "ParsedMove": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "move": {
+                "description": "Portable game-owned value; the engine does not inspect its representation."
+              },
+              "needsTurn": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ok",
+              "move",
+              "needsTurn"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              }
+            },
+            "required": [
+              "ok"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Moved": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "round": {
+                "description": "Portable game-owned value; the engine does not inspect its representation."
+              },
+              "ledger": {
+                "description": "Portable game-owned value; the engine does not inspect its representation."
+              }
+            },
+            "required": [
+              "ok",
+              "round",
+              "ledger"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "code": {
+                "enum": [
+                  "badRequest",
+                  "notAllowed",
+                  "badAmount",
+                  "notYourTurn",
+                  "wrongPhase",
+                  "notEnoughPlayers",
+                  "unknownPlayer"
+                ]
+              }
+            },
+            "required": [
+              "ok",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Prompt": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "args",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "Phase": {
+        "type": "object",
+        "required": [
+          "stage",
+          "actorId",
+          "settleMs",
+          "autoDelayMs",
+          "event",
+          "lastActorId"
+        ],
+        "properties": {
+          "stage": {
+            "enum": [
+              "acting",
+              "auto",
+              "over"
+            ]
+          },
+          "actorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settleMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "autoDelayMs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "event": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastActorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Outcome": {
+        "type": "object",
+        "required": [
+          "holdMs",
+          "voided",
+          "result",
+          "historyEntry"
+        ],
+        "properties": {
+          "holdMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "voided": {
+            "type": "boolean"
+          },
+          "result": {
+            "description": "Portable game-owned value; the engine does not inspect its representation."
+          },
+          "historyEntry": {
+            "type": "object"
+          }
+        }
+      },
+      "HiddenRecord": {
+        "type": "object",
+        "required": [
+          "ownerId",
+          "open",
+          "hidden",
+          "revealed"
+        ],
+        "properties": {
+          "ownerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "open": {
+            "type": "object"
+          },
+          "hidden": {
+            "type": "object"
+          },
+          "revealed": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "x-clodhub-modules": {
+    "server": "server/index.ts"
+  }
+}
